@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Amazon JP 日幣轉台幣顯示
 // @namespace    lin.amazon-jp-twd
-// @version      1.1.0
+// @version      1.2.0
 // @description  在 Amazon.co.jp 的 JP¥ 價格旁顯示約等於台幣多少（即時匯率，1 小時快取）。含購物車小計、結帳配送費與訂單明細。台幣字體與原幣別同大。
 // @match        https://www.amazon.co.jp/*
 // @run-at       document-idle
@@ -50,7 +50,7 @@
     tag.textContent = ` ≈ ${negative ? '-' : ''}NT$${fmt(Math.abs(jpy) * rate)}`;
     tag.title = `匯率 1 JPY = ${rate.toFixed(4)} TWD（約估）`;
     // 字體大小繼承原幣別元素（同大），只換顏色
-    tag.style.cssText = 'font-size:1em;font-weight:inherit;color:#067d62;white-space:nowrap;';
+    tag.style.cssText = 'display:block;font-size:1em;font-weight:inherit;color:#067d62;white-space:nowrap;text-align:right;';
     return tag;
   }
 
