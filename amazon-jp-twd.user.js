@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Amazon 價格轉台幣顯示（JP/US/DE/UK）
 // @namespace    lin.amazon-jp-twd
-// @version      1.3.1
-// @description  在 Amazon JP/US/DE/UK 的價格旁顯示約等於台幣多少（即時匯率，1 小時快取）。含購物車小計、結帳配送費與訂單明細。台幣顯示在原幣別下方、與原幣別同字體大小，不撐寬版面。
+// @version      1.4.0
+// @description  在 Amazon JP/US/DE/UK 的價格旁顯示約等於台幣多少（即時匯率，1 小時快取）。含購物車小計、結帳配送費與訂單明細。台幣顯示在原幣別下方、與原幣別同字體大小，不撐寬版面。商品標題下方顯示原文名稱（JP 日文、US/UK 英文、DE 德文）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
 // @match        https://www.amazon.de/*
@@ -119,9 +119,47 @@
     });
   }
 
+
+  // 3) 原文商品名：標題下方顯示原文（JP 日文、US/UK 英文、DE 德文）
+  //    原理：以原文語系重新抓同一頁，解析 #productTitle；快取 7 天
+  const ORIG_LANG = { 'www.amazon.co.jp': 'ja_JP', 'www.amazon.com': 'en_US',
+                      'www.amazon.de': 'de_DE', 'www.amazon.co.uk': 'en_GB' }[location.hostname];
+  function showOriginalTitle() {
+    const titleEl = document.querySelector('#productTitle');
+    if (!titleEl || titleEl.dataset.origDone) return;
+    const asin = (location.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/) || [])[1];
+    if (!asin) return;
+    titleEl.dataset.origDone = '1';
+    const render = (orig) => {
+      if (!orig || orig.trim() === titleEl.textContent.trim()) return;
+      const div = document.createElement('div');
+      div.className = 'amz-orig-title';
+      div.textContent = '原文：' + orig.trim();
+      div.style.cssText = 'font-size:14px;color:#565959;margin-top:4px;line-height:1.4;';
+      titleEl.insertAdjacentElement('afterend', div);
+    };
+    const key = 'amz_orig_title_' + asin;
+    try {
+      const c = JSON.parse(localStorage.getItem(key) || 'null');
+      if (c && Date.now() - c.t < 7 * 24 * 3600 * 1000) return render(c.v);
+    } catch (e) { /* ignore */ }
+    fetch(location.origin + '/dp/' + asin + '?language=' + ORIG_LANG, { credentials: 'include' })
+      .then((r) => r.text())
+      .then((html) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const orig = doc.querySelector('#productTitle')?.textContent;
+        if (orig) {
+          try { localStorage.setItem(key, JSON.stringify({ v: orig.trim(), t: Date.now() })); } catch (e) {}
+          render(orig);
+        }
+      })
+      .catch(() => { /* 抓不到就不顯示 */ });
+  }
+
   function annotate(rate) {
     annotatePrices(rate);
     annotateText(rate);
+    showOriginalTitle();
   }
 
   getRate().then((rate) => {
