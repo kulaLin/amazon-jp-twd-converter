@@ -1,9 +1,10 @@
 {
-  "name": "amazon-jp-twd-converter",
+  "name": "amazon-tw-helper",
   "private": true,
-  "description": "Amazon 價格轉台幣顯示 userscript（測試用開發環境）",
+  "description": "Amazon 台灣購物助手 userscript（測試用開發環境）",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "sync-legacy": "node -e \"require('fs').copyFileSync('amazon-tw-helper.user.js','amazon-jp-twd.user.js')\""
   },
   "devDependencies": {
     "jsdom": "^26.0.0",

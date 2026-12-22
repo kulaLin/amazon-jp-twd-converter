@@ -4,7 +4,7 @@ const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..');
-const SCRIPT = fs.readFileSync(process.env.USERSCRIPT || path.join(ROOT, 'amazon-jp-twd.user.js'), 'utf8');
+const SCRIPT = fs.readFileSync(process.env.USERSCRIPT || path.join(ROOT, 'amazon-tw-helper.user.js'), 'utf8');
 const OPENCC = fs.readFileSync(path.join(ROOT, 'node_modules/opencc-js/dist/umd/cn2t.js'), 'utf8');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

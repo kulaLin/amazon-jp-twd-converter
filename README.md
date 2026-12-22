@@ -1,6 +1,8 @@
-# amazon-jp-twd-converter
+# amazon-tw-helper（Amazon 台灣購物助手）
 
-Amazon 價格旁顯示台幣換算的油猴腳本（Tampermonkey userscript），支援 **Amazon JP / US / DE / UK**。
+給台灣使用者的 Amazon 油猴腳本（Tampermonkey userscript），支援 **Amazon JP / US / DE / UK**：台幣換算、原文商品名、Amazon JP 簡體轉繁體（台灣用語）。
+
+> 本專案原名 `amazon-jp-twd-converter`，1.6.0 起改名。已安裝舊版的人會自動更新，不必重裝。
 
 ## 功能
 - 商品頁主價、右側購買框、搜尋列表：價格旁顯示 `≈ NT$`（顯示在原幣別下方、右對齊、與原幣別同字體大小、綠色，不撐寬版面）
@@ -21,7 +23,7 @@ Amazon 價格旁顯示台幣換算的油猴腳本（Tampermonkey userscript）�
 ## 安裝
 1. 安裝 [Tampermonkey](https://www.tampermonkey.net/)
 2. 開啟腳本 raw 連結，Tampermonkey 會跳出安裝頁：
-   https://raw.githubusercontent.com/kulaLin/amazon-jp-twd-converter/main/amazon-jp-twd.user.js
+   https://raw.githubusercontent.com/kulaLin/amazon-tw-helper/main/amazon-tw-helper.user.js
 3. 之後版本更新由 Tampermonkey 依 `@updateURL` 自動檢查
 
 ## 注意
@@ -48,7 +50,7 @@ node tools/bench-server.js
 ```
 開 `http://localhost:8787/?page=pj.html`（需要 `test/fixtures-local/` 裡的頁面），等頁面載完後在主控台看 `window.__bench`：`cpuMs` 是腳本花掉的 CPU 時間，`simplifiedMs` 是畫面上看得到簡體字的累計時間。加 `&script=<另一版腳本的路徑>` 可以比較兩個版本。
 
-### 維護時常改的地方（都在 `amazon-jp-twd.user.js`）
+### 維護時常改的地方（都在 `amazon-tw-helper.user.js`）
 | 要做的事 | 改哪裡 |
 |---|---|
 | 新增站別／幣別 | `SITE` 表（幣別符號、備用匯率、原文語系），並加 `@match` |
@@ -60,7 +62,13 @@ node tools/bench-server.js
 
 發新版時記得改 `@version`，Tampermonkey 才會自動更新。
 
+`amazon-jp-twd.user.js` 是改名前的舊檔名，內容必須與 `amazon-tw-helper.user.js` 完全相同（`npm test` 會檢查），讓還在用舊更新網址的安裝能升級。改完腳本後執行 `npm run sync-legacy` 同步；預計在 1.8.0 之後移除。
+
 ## 版本紀錄
+### 1.6.0
+- 專案改名為 `amazon-tw-helper`，腳本顯示名稱改為「Amazon 台灣購物助手」，檔名改為 `amazon-tw-helper.user.js`
+- 功能沒有變動；`@namespace` 不變，匯率與原文標題快取照舊
+
 ### 1.5.1
 - 效能：簡轉繁改為頁面載入時就開始（`@run-at document-start`），新內容在畫到畫面之前轉好，不會先看到簡體再跳成繁體
 - 修正：頁面邊下載邊顯示時，被切成兩段送來的詞（例如「充电」＋「宝」）也能正確轉成台灣用語

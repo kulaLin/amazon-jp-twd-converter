@@ -1,8 +1,9 @@
 // ==UserScript==
-// @name         Amazon 價格轉台幣顯示（JP/US/DE/UK）
+// @name         Amazon 台灣購物助手（台幣換算・繁體中文・原文標題）
 // @namespace    lin.amazon-jp-twd
-// @version      1.5.1
-// @description  在 Amazon JP/US/DE/UK 的價格旁顯示約等於台幣多少（即時匯率，1 小時快取）。含購物車小計、結帳配送費與訂單明細。商品標題下方顯示原文名稱。網站語言選簡體中文時，自動轉成繁體中文（台灣用語）。
+// @homepageURL  https://github.com/kulaLin/amazon-tw-helper
+// @version      1.6.0
+// @description  給台灣使用者的 Amazon JP/US/DE/UK 輔助：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
 // @match        https://www.amazon.de/*
@@ -15,8 +16,8 @@
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
 // @connect      open.er-api.com
-// @updateURL    https://raw.githubusercontent.com/kulaLin/amazon-jp-twd-converter/main/amazon-jp-twd.user.js
-// @downloadURL  https://raw.githubusercontent.com/kulaLin/amazon-jp-twd-converter/main/amazon-jp-twd.user.js
+// @updateURL    https://raw.githubusercontent.com/kulaLin/amazon-tw-helper/main/amazon-tw-helper.user.js
+// @downloadURL  https://raw.githubusercontent.com/kulaLin/amazon-tw-helper/main/amazon-tw-helper.user.js
 // ==/UserScript==
 
 /* global OpenCC, GM_xmlhttpRequest, GM_getValue, GM_setValue, GM_registerMenuCommand */

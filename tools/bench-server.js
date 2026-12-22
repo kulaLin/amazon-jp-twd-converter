@@ -83,7 +83,7 @@ http.createServer(async (req, res) => {
   if (u.pathname !== '/') { res.writeHead(404); return res.end(); }
   try {
     const page = path.basename(u.searchParams.get('page') || 'pj.html');
-    const scriptPath = u.searchParams.get('script') || path.join(ROOT, 'amazon-jp-twd.user.js');
+    const scriptPath = u.searchParams.get('script') || path.join(ROOT, 'amazon-tw-helper.user.js');
     const chunks = Number(u.searchParams.get('chunks')) || 40;
     const delay = Number(u.searchParams.get('delay')) || 50;
     let html = fs.readFileSync(path.join(ROOT, 'test/fixtures-local', page), 'utf8');
