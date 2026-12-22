@@ -1,0 +1,12 @@
+{
+  "name": "amazon-jp-twd-converter",
+  "private": true,
+  "description": "Amazon 價格轉台幣顯示 userscript（測試用開發環境）",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0",
+    "opencc-js": "1.4.2"
+  }
+}

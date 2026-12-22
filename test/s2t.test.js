@@ -1,0 +1,139 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { load, price } = require('./helpers');
+
+const JP = 'www.amazon.co.jp';
+const text = (p, sel) => p.doc.querySelector(sel).textContent;
+
+test('簡轉繁：簡體中文頁面轉成繁體並用台灣用語', async () => {
+  const p = await load({
+    host: JP, lang: 'zh-cn', title: '亚马逊：平板电脑支架',
+    body: `
+      <span id="a">添加到购物车</span><span id="b">软件 鼠标 内存 硬盘 打印机 视频 笔记本电脑</span>
+      <span id="c">配送至台湾</span><span id="d">充电宝 质量很好，支持快充</span>
+      <span id="e">登录您的账户</span><span id="f">头发干燥 皇后 面条 里面 一台电脑</span>
+      <input id="q" placeholder="搜索 Amazon.co.jp" value="我输入的简体字">
+      <input id="btn" type="submit" value="立即购买"><img id="img" alt="数码相机">
+      <a id="lnk" title="查看购物车" aria-label="购物车">x</a>
+      <textarea id="ta">用户输入的评论</textarea>`,
+  });
+  assert.equal(text(p, '#a'), '加入購物車');
+  assert.equal(text(p, '#b'), '軟體 滑鼠 記憶體 硬碟 印表機 影片 筆記型電腦');
+  assert.equal(text(p, '#c'), '配送至台灣');
+  assert.equal(text(p, '#d'), '行動電源 品質很好，支援快充');
+  assert.equal(text(p, '#e'), '登入您的帳戶');
+  assert.equal(text(p, '#f'), '頭髮乾燥 皇后 麵條 裡面 一台電腦');
+  assert.equal(p.doc.title, '亞馬遜：平板電腦支架');
+  assert.equal(p.doc.querySelector('#q').placeholder, '搜尋 Amazon.co.jp');
+  assert.equal(p.doc.querySelector('#q').value, '我输入的简体字', '使用者輸入的字不能動');
+  assert.equal(p.doc.querySelector('#btn').value, '立即購買');
+  assert.equal(p.doc.querySelector('#img').alt, '數位相機');
+  assert.equal(p.doc.querySelector('#lnk').getAttribute('aria-label'), '購物車');
+  assert.equal(p.doc.querySelector('#ta').value, '用户输入的评论');
+  assert.deepEqual(p.errors, []);
+  p.close();
+});
+
+test('簡轉繁：日文不能被改壞（国→國、学→學 之類）', async () => {
+  const ja1 = 'タブレットホルダー 【トラック運転手の愛用者が多い】取れない！揺れない！ 車載 ホルダー';
+  const ja2 = 'この商品は日本国内で発送されます。学校や会社でも使える';
+  const ja3 = '国内 配送 について、当店の商品は全て国内倉庫から発送します';
+  const p = await load({
+    host: JP, lang: 'zh-cn',
+    body: `<span id="j1">${ja1}</span><span id="j2">${ja2}</span><span id="j3">${ja3}</span>
+      <span id="mix">适用于アンカー充电器，兼容多国电压</span>
+      <span id="brand">Anker アンカー 充电器 国际版</span>
+      <span id="ja" lang="ja">国内</span>`,
+  });
+  assert.equal(text(p, '#j1'), ja1);
+  assert.equal(text(p, '#j2'), ja2);
+  assert.equal(text(p, '#j3'), ja3);
+  assert.equal(text(p, '#mix'), '適用於アンカー充電器，相容多國電壓');
+  assert.equal(text(p, '#brand'), 'Anker アンカー 充電器 國際版');
+  assert.equal(text(p, '#ja'), '国内');
+  p.close();
+});
+
+test('簡轉繁：晚載入與原地改字的內容也會轉', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', body: `<div id="box"><span id="s">订单</span></div>` });
+  p.doc.querySelector('#box').insertAdjacentHTML('beforeend', '<p id="n">已添加到购物车</p>');
+  p.doc.querySelector('#s').firstChild.nodeValue = '礼品卡余额';
+  await p.settle();
+  assert.equal(text(p, '#n'), '已加入購物車');
+  assert.equal(text(p, '#s'), '禮品卡餘額');
+  p.close();
+});
+
+test('簡轉繁：與台幣標籤並存，金額照樣換算', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', body: `<div id="a">${price('市场价: JP¥2,999')}</div><div id="b">订单合计: JP¥2,180</div>` });
+  assert.deepEqual(p.tags('#a'), ['≈ NT$600']);
+  assert.deepEqual(p.tags('#b'), ['≈ NT$436']);
+  assert.match(text(p, '#b'), /^訂單合計: JP¥2,180/);
+  assert.equal(p.doc.querySelector('#a .a-offscreen').textContent, '市場價: JP¥2,999');
+  p.close();
+});
+
+test('簡轉繁：繁體、日文、英文頁面不啟用', async () => {
+  for (const lang of ['zh-tw', 'ja-jp', 'en-us']) {
+    const p = await load({ host: JP, lang, body: `<span id="a">软件 国内</span>` });
+    assert.equal(text(p, '#a'), '软件 国内', lang);
+    p.close();
+  }
+});
+
+test('簡轉繁：選單可關閉；關閉後不轉換', async () => {
+  const on = await load({ host: JP, lang: 'zh-cn', body: `<span id="a">软件</span>` });
+  assert.equal(on.calls.menu.length, 1);
+  assert.match(on.calls.menu[0].label, /已開啟/);
+  on.close();
+  const off = await load({ host: JP, lang: 'zh-cn', gm: { s2t_enabled: false }, body: `<span id="a">软件</span>${price('JP¥1,000')}` });
+  assert.equal(text(off, '#a'), '软件');
+  assert.match(off.calls.menu[0].label, /已關閉/);
+  assert.deepEqual(off.tags(), ['≈ NT$200']);
+  off.close();
+});
+
+test('簡轉繁：字典沒載到（CDN 失敗）時不影響台幣換算', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', opencc: false, body: `<span id="a">软件</span>${price('JP¥1,000')}` });
+  assert.equal(text(p, '#a'), '软件');
+  assert.deepEqual(p.tags(), ['≈ NT$200']);
+  assert.deepEqual(p.errors, []);
+  p.close();
+});
+
+test('簡轉繁：只限 Amazon JP，其他站的簡體中文介面不轉、也不出現選單', async () => {
+  for (const [host, rate] of [['www.amazon.com', 30], ['www.amazon.de', 35], ['www.amazon.co.uk', 40]]) {
+    const p = await load({ host, lang: 'zh-cn', rate, title: '购物车', body: `<span id="a">添加到购物车</span><input id="q" placeholder="搜索">` });
+    assert.equal(text(p, '#a'), '添加到购物车', host);
+    assert.equal(p.doc.title, '购物车', host);
+    assert.equal(p.doc.querySelector('#q').placeholder, '搜索', host);
+    assert.equal(p.calls.menu.length, 0, host);
+    assert.deepEqual(p.errors, []);
+    p.close();
+  }
+});
+
+test('簡轉繁：「质量」指重量時保留，指好壞時換成「品質」', async () => {
+  const p = await load({
+    host: JP, lang: 'zh-cn',
+    body: `<span id="a">质量很好，做工精细</span><span id="b">质量：500g</span><span id="c">质量 1.2 kg</span>
+      <span id="d">商品质量: 约 300 克</span><table><tr><th id="e"> 质量 </th><td>500 g</td></tr></table>
+      <span id="f">高质量材料，质量保证</span><span id="g">质量：优良</span>`,
+  });
+  assert.equal(text(p, '#a'), '品質很好，做工精細');
+  assert.equal(text(p, '#b'), '質量：500g');
+  assert.equal(text(p, '#c'), '質量 1.2 kg');
+  assert.equal(text(p, '#d'), '商品質量: 約 300 克');
+  assert.equal(text(p, '#e'), ' 質量 ');
+  assert.equal(text(p, '#f'), '高品質材料，品質保證');
+  assert.equal(text(p, '#g'), '品質：優良');
+  p.close();
+});
+
+test('簡轉繁：「查看」保留，不變成「檢視」', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', body: `<a id="a">查看更多</a><a id="b" title="查看购物车">查看商品详情</a>` });
+  assert.equal(text(p, '#a'), '查看更多');
+  assert.equal(text(p, '#b'), '查看商品詳情');
+  assert.equal(p.doc.querySelector('#b').title, '查看購物車');
+  p.close();
+});
