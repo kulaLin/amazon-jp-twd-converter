@@ -160,8 +160,42 @@ test('UK：£ 換算', async () => {
 });
 
 test('不支援的網域：腳本什麼都不做', async () => {
-  const p = await load({ host: 'www.amazon.fr', body: price('¥1,000') });
+  const p = await load({ host: 'www.amazon.com.au', body: price('$1,000') });
   assert.deepEqual(p.tags(), []);
   assert.equal(p.calls.rate.length, 0);
+  p.close();
+});
+
+test('歐元區各站：法、義、西、荷、比、愛爾蘭都換算，匯率抓 EUR', async () => {
+  const cases = [
+    ['www.amazon.fr', 'fr-fr', '12,99\u00a0€', '≈ NT$455'],
+    ['www.amazon.it', 'it-it', '1.234,56\u00a0€', '≈ NT$43,210'],
+    ['www.amazon.es', 'es-es', '12,99\u00a0€', '≈ NT$455'],
+    ['www.amazon.nl', 'nl-nl', '€\u00a012,99', '≈ NT$455'],
+    ['www.amazon.com.be', 'fr-be', '12,99\u00a0€', '≈ NT$455'],
+    ['www.amazon.ie', 'en-ie', '€12.99', '≈ NT$455'],
+  ];
+  for (const [host, lang, shown, want] of cases) {
+    const p = await load({ host, lang, rate: 35, body: `<div id="a">${price(shown)}</div><div id="b">Total: ${shown}</div><span id="c">添加到购物车</span>` });
+    assert.deepEqual(p.tags('#a'), [want], host);
+    assert.deepEqual(p.tags('#b'), [want], host);
+    assert.match(p.calls.rate[0], /latest\/EUR$/, host);
+    assert.equal(p.doc.querySelector('#c').textContent, '添加到购物车', host + ' 不做簡轉繁');
+    assert.deepEqual(p.errors, []);
+    p.close();
+  }
+});
+
+test('法文介面：千分位是不換行空白（1 234,56 €）也算對；一般空白不會把兩個數字黏起來', async () => {
+  const p = await load({
+    host: 'www.amazon.fr', lang: 'fr-fr', rate: 35,
+    body: `<div id="a">${price('1\u202f234,56\u00a0€')}</div><div id="b">Total : 1\u00a0234,56 €</div>
+      <div id="c">12\u202f345\u202f678,90 €</div><div id="d">Lot de 2 100 €</div><div id="e">-1\u202f000,00 €</div>`,
+  });
+  assert.deepEqual(p.tags('#a'), ['≈ NT$43,210']);
+  assert.deepEqual(p.tags('#b'), ['≈ NT$43,210']);
+  assert.deepEqual(p.tags('#c'), ['≈ NT$432,098,762']);
+  assert.deepEqual(p.tags('#d'), ['≈ NT$3,500']);
+  assert.deepEqual(p.tags('#e'), ['≈ -NT$35,000']);
   p.close();
 });

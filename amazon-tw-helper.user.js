@@ -2,12 +2,18 @@
 // @name         Amazon 台灣購物助手（台幣換算・繁體中文・原文標題）
 // @namespace    lin.amazon-jp-twd
 // @homepageURL  https://github.com/kulaLin/amazon-tw-helper
-// @version      1.6.0
-// @description  給台灣使用者的 Amazon JP/US/DE/UK 輔助：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
+// @version      1.7.0
+// @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
 // @match        https://www.amazon.de/*
 // @match        https://www.amazon.co.uk/*
+// @match        https://www.amazon.fr/*
+// @match        https://www.amazon.it/*
+// @match        https://www.amazon.es/*
+// @match        https://www.amazon.nl/*
+// @match        https://www.amazon.com.be/*
+// @match        https://www.amazon.ie/*
 // @run-at       document-start
 // @noframes
 // @require      https://cdn.jsdelivr.net/npm/opencc-js@1.4.2/dist/umd/cn2t.js#sha256=d66d920069ab526db08c6f2bc15fcf6feb7d07de3cf98e7e27c0aaf7d136baee
@@ -30,16 +36,26 @@
   // 符號前不可緊接英文字母，避免把 CA$、HK$、NT$、CN¥ 當成本站幣別
   // s2t：是否提供簡體→繁體（只有 Amazon JP：它的中文介面只有簡體）
   // lang：該站原文語系（html lang 的前綴）；origLang：抓原文標題用的 language 參數
+  // 歐元區各站共用同一組設定，只差原文語系
+  const EUR = (lang, origLang) => ({ cur: 'EUR', fallback: 36.5, pre: '€', post: '€', quick: /€/, lang, origLang });
   const SITE = {
     'www.amazon.co.jp': { cur: 'JPY', fallback: 0.2047, pre: 'JP[¥￥]|(?<![A-Za-z])[¥￥]', post: '', quick: /[¥￥]/, lang: 'ja', origLang: 'ja_JP', s2t: true },
     'www.amazon.com':   { cur: 'USD', fallback: 31.5,   pre: 'US\\$|(?<![A-Za-z])\\$',     post: '', quick: /\$/,   lang: 'en', origLang: 'en_US' },
-    'www.amazon.de':    { cur: 'EUR', fallback: 36.5,   pre: '€', post: '€', quick: /€/, lang: 'de', origLang: 'de_DE' },
     'www.amazon.co.uk': { cur: 'GBP', fallback: 42.0,   pre: '£', post: '', quick: /£/, lang: 'en', origLang: 'en_GB' },
+    'www.amazon.de':     EUR('de', 'de_DE'),
+    'www.amazon.fr':     EUR('fr', 'fr_FR'),
+    'www.amazon.it':     EUR('it', 'it_IT'),
+    'www.amazon.es':     EUR('es', 'es_ES'),
+    'www.amazon.nl':     EUR('nl', 'nl_NL'),
+    'www.amazon.com.be': EUR('fr', 'fr_BE'), // 比利時站有法文、荷蘭文、英文，原文以法文為準
+    'www.amazon.ie':     EUR('en', 'en_IE'),
   }[location.hostname];
   if (!SITE) return;
 
   // 金額：1,234 / 1,234.56 / 1.234,56 / 1234（結尾一定是數字，不吃句尾標點）
-  const NUM = '[0-9](?:[0-9.,]*[0-9])?';
+  // 法文介面的千分位是不換行空白（1 234,56 €），只認這幾種特殊空白，不認一般空白以免把兩個數字黏在一起
+  const NBSP = '\\u00a0\\u202f\\u2009';
+  const NUM = '[0-9]{1,3}(?:[' + NBSP + '][0-9]{3})+(?:[.,][0-9]{1,2})?|[0-9](?:[0-9.,]*[0-9])?';
   // 負號只在前面不是數字時才算（「¥1,000 - ¥2,000」是價格區間，不是負數）
   const NEG = '(?:(?<![0-9]\\s{0,3})([-−])\\s*)?';
   // 擷取群組：1=負號、2=符號在前的金額、3=符號在後的金額
@@ -50,7 +66,8 @@
 
   // 依「最後一個分隔符後面有幾位數」判斷小數點：1～2 位是小數，其餘都是千分位
   // 這樣 1,234.56（英式）與 1.234,56（德式）都能解析，amazon.de 切英文介面也不會算錯
-  function parseAmount(s) {
+  function parseAmount(raw) {
+    const s = raw.replace(/[\u00a0\u202f\u2009]/g, '');
     const m = /^(.*)[.,](\d{1,2})$/.exec(s);
     const n = m ? parseFloat(m[1].replace(/[.,]/g, '') + '.' + m[2]) : parseFloat(s.replace(/[.,]/g, ''));
     return Number.isFinite(n) ? n : null;

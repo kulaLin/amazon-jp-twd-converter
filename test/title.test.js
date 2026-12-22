@@ -79,3 +79,13 @@ test('原文標題：過期與過多的快取會被清掉', async () => {
   assert.ok(p.w.localStorage.getItem('amz_orig_title_' + ASIN));
   p.close();
 });
+
+test('原文標題：歐元區各站用各自的原文語系抓', async () => {
+  for (const [host, want] of [['www.amazon.fr', 'fr_FR'], ['www.amazon.it', 'it_IT'], ['www.amazon.es', 'es_ES'], ['www.amazon.nl', 'nl_NL'], ['www.amazon.com.be', 'fr_BE'], ['www.amazon.ie', 'en_IE']]) {
+    const lang = host.endsWith('.ie') ? 'zh-tw' : 'en-gb';
+    const p = await load({ host, path: `/dp/${ASIN}`, lang, rate: 35, body: '<span id="productTitle">Tablet holder</span>', fetch: okFetch('Titre original') });
+    assert.equal(p.calls.fetch[0].url, `https://${host}/dp/${ASIN}?language=${want}`);
+    assert.equal(p.doc.querySelector('.amz-orig-title').textContent, '原文：Titre original');
+    p.close();
+  }
+});
