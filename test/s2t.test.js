@@ -137,3 +137,53 @@ test('簡轉繁：「查看」保留，不變成「檢視」', async () => {
   assert.equal(p.doc.querySelector('#b').title, '查看購物車');
   p.close();
 });
+
+// 等變動通知送達（微任務），但不等任何計時器
+const microtasks = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+
+test('簡轉繁：新內容在變動通知當下就轉好，不等計時器（畫面不會先閃簡體）', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', body: `<div id="box"></div><input id="q" placeholder="x">` });
+  p.doc.querySelector('#box').innerHTML = '<p id="n">为您推荐：<b>充电宝</b> 质量很好</p>';
+  p.doc.querySelector('#q').setAttribute('placeholder', '搜索商品');
+  await microtasks();
+  assert.equal(text(p, '#n'), '為您推薦：行動電源 品質很好');
+  assert.equal(p.doc.querySelector('#q').placeholder, '搜尋商品');
+  p.close();
+});
+
+test('簡轉繁：頁面邊下載邊顯示，文字被一段一段接長時，跨段的詞不會轉錯', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', body: `<p id="a">这款充电</p><p id="b">添加到</p><p id="c">软</p>` });
+  assert.equal(text(p, '#a'), '這款充電');
+  for (const [id, more] of [['#a', '宝质量'], ['#b', '购物车'], ['#c', '件']]) p.doc.querySelector(id).firstChild.appendData(more);
+  await microtasks();
+  p.doc.querySelector('#a').firstChild.appendData('很好');
+  await microtasks();
+  assert.equal(text(p, '#a'), '這款行動電源品質很好');
+  assert.equal(text(p, '#b'), '加入購物車');
+  assert.equal(text(p, '#c'), '軟體');
+  p.close();
+});
+
+test('簡轉繁：腳本在頁面內容出現之前就啟動（document-start）也能完整轉換並標價', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', body: '' });
+  p.doc.querySelector('title').textContent = '亚马逊购物车';
+  p.doc.body.insertAdjacentHTML('beforeend', `<div id="a">订单合计: JP¥2,180</div>`);
+  await microtasks();
+  assert.equal(p.doc.title, '亞馬遜購物車');
+  assert.match(text(p, '#a'), /^訂單合計/);
+  await p.settle();
+  assert.deepEqual(p.tags('#a'), ['≈ NT$436']);
+  p.close();
+});
+
+test('簡轉繁：自己改字不會造成無窮迴圈（處理次數有限）', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', body: `<div id="box"></div>` });
+  let writes = 0;
+  const mo = new p.w.MutationObserver((rs) => { writes += rs.length; });
+  mo.observe(p.doc.body, { childList: true, subtree: true, characterData: true });
+  p.doc.querySelector('#box').innerHTML = '<p>软件</p><p>订单合计: JP¥1,000</p>';
+  await p.settle(1500);
+  assert.ok(writes <= 6, '變動次數：' + writes);
+  mo.disconnect();
+  p.close();
+});

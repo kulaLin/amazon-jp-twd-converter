@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Amazon 價格轉台幣顯示（JP/US/DE/UK）
 // @namespace    lin.amazon-jp-twd
-// @version      1.5.0
+// @version      1.5.1
 // @description  在 Amazon JP/US/DE/UK 的價格旁顯示約等於台幣多少（即時匯率，1 小時快取）。含購物車小計、結帳配送費與訂單明細。商品標題下方顯示原文名稱。網站語言選簡體中文時，自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
 // @match        https://www.amazon.de/*
 // @match        https://www.amazon.co.uk/*
-// @run-at       document-end
+// @run-at       document-start
 // @noframes
 // @require      https://cdn.jsdelivr.net/npm/opencc-js@1.4.2/dist/umd/cn2t.js#sha256=d66d920069ab526db08c6f2bc15fcf6feb7d07de3cf98e7e27c0aaf7d136baee
 // @grant        GM_xmlhttpRequest
@@ -293,7 +293,8 @@
   const S2T_SKIP = 'script,style,noscript,textarea,code,pre,.amz-orig-title,[contenteditable=""],[contenteditable="true"],[lang|="ja"]';
   const S2T_ATTRS = ['placeholder', 'title', 'alt', 'aria-label'];
   const S2T_ATTR_SEL = S2T_ATTRS.map((a) => '[' + a + ']').join(',');
-  const seen = new WeakMap(); // 文字節點 → 上次轉完的內容，沒變就不再處理
+  // 文字節點 → { src: 轉換前的原文, out: 轉換後的內容 }；內容沒變就不再處理
+  const seen = new WeakMap();
 
   function convertAttrs(el) {
     for (const a of S2T_ATTRS) {
@@ -307,22 +308,28 @@
     }
   }
 
+  // 便宜的檢查放前面：已轉過、沒有漢字的節點直接略過，不去查祖先
+  function convertTextNode(node) {
+    const v = node.nodeValue;
+    const rec = seen.get(node);
+    if (rec && rec.out === v) return;
+    if (!HAN.test(v)) return;
+    const p = node.parentElement;
+    if (!p || p.closest(S2T_SKIP)) return;
+    // 頁面邊下載邊顯示時，同一個文字節點會被一段一段接長。
+    // 用當初的簡體原文接上新增的部分重轉，詞才不會被切成兩半而轉錯。
+    const src = rec && rec.out && v.startsWith(rec.out) ? rec.src + v.slice(rec.out.length) : v;
+    const out = toTW(src);
+    if (out !== v) node.nodeValue = out;
+    seen.set(node, { src, out });
+  }
+
   function convertTree(root) {
     if (root.closest(S2T_SKIP)) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const hits = [];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const v = node.nodeValue;
-      if (seen.get(node) === v || !HAN.test(v)) continue;
-      const p = node.parentElement;
-      if (!p || p.closest(S2T_SKIP)) continue;
-      hits.push(node);
-    }
-    for (const node of hits) {
-      const t = toTW(node.nodeValue);
-      if (t !== node.nodeValue) node.nodeValue = t;
-      seen.set(node, t);
-    }
+    const nodes = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+    for (const node of nodes) convertTextNode(node);
     if (root.matches(S2T_ATTR_SEL + ',input')) convertAttrs(root);
     for (const el of root.querySelectorAll(S2T_ATTR_SEL + ',input[type=submit],input[type=button]')) {
       if (!el.closest(S2T_SKIP)) convertAttrs(el);
@@ -340,10 +347,6 @@
       });
     } catch (e) { /* 沒有選單功能的管理器就略過 */ }
     s2tOn = enabled && isSimplifiedPage() && typeof OpenCC !== 'undefined';
-    if (s2tOn && document.title) {
-      const t = toTW(document.title);
-      if (t !== document.title) document.title = t;
-    }
   }
 
   // ───────────────────────── 原文商品名 ─────────────────────────
@@ -433,39 +436,44 @@
   }
 
   // ───────────────────────── 排程：只處理有變動的區塊 ─────────────────────────
-  function processRoot(root) {
-    if (s2tOn) convertTree(root);
-    if (RATE) {
-      annotatePrices(root);
-      annotateText(root);
-    }
-  }
-
+  // 簡轉繁：在變動通知裡「當場」轉。變動通知在瀏覽器畫出畫面之前送達，
+  //         所以新出現的簡體字不會先閃一下才變繁體。只處理新增的節點，成本很低。
+  // 台幣  ：要查樣式選擇器、插入節點，比較重，所以集中起來稍後一次處理。
   const pending = new Set();
   let timer = null;
   let firstQueuedAt = 0;
   let observer = null;
   const DEBOUNCE = 250;
-  const MAX_WAIT = 1000;   // 頁面一直在變動時，最慢也要 1 秒處理一次
-  const FULL_SCAN_AT = 60; // 變動區塊太多就直接整頁掃一次
+  const MAX_WAIT = 1000; // 頁面一直在變動時，最慢也要 1 秒處理一次
+
+  // 只留最上層的節點（其餘已被祖先涵蓋），避免同一棵子樹重複走
+  function topMost(set) {
+    const out = [];
+    for (const n of set) {
+      if (!n.isConnected) continue;
+      let p = n.parentNode;
+      while (p && !set.has(p)) p = p.parentNode;
+      if (!p) out.push(n);
+    }
+    return out;
+  }
 
   function flush() {
     timer = null;
     firstQueuedAt = 0;
-    let roots = Array.from(pending).filter((n) => n.isConnected);
+    const roots = topMost(pending);
     pending.clear();
-    if (roots.length > FULL_SCAN_AT || roots.includes(document.body)) roots = [document.body];
-    else roots = roots.filter((r) => !roots.some((o) => o !== r && o.contains(r)));
-    for (const root of roots) {
-      try { processRoot(root); } catch (e) { console.warn('[amazon-twd]', e); }
+    if (RATE) {
+      for (const root of roots) {
+        try { annotatePrices(root); annotateText(root); } catch (e) { console.warn('[amazon-twd]', e); }
+      }
     }
     try { showOriginalTitle(); } catch (e) { console.warn('[amazon-twd]', e); }
     // 丟掉自己剛剛造成的變動紀錄，避免白跑一輪
     if (observer) observer.takeRecords();
   }
 
-  function queue(node) {
-    pending.add(node);
+  function schedule() {
     const now = Date.now();
     if (!firstQueuedAt) firstQueuedAt = now;
     clearTimeout(timer);
@@ -473,33 +481,70 @@
   }
 
   function onMutations(records) {
+    const before = pending.size;
+    const els = s2tOn ? new Set() : null;
+    const texts = s2tOn ? new Set() : null;
+    const attrs = s2tOn ? new Set() : null;
     for (const r of records) {
-      if (r.type === 'characterData') {
+      if (r.type === 'attributes') {
+        if (attrs) attrs.add(r.target);
+      } else if (r.type === 'characterData') {
         const p = r.target.parentElement;
-        if (p && !p.classList.contains(TAG_CLASS)) queue(p);
-        continue;
-      }
-      for (const n of r.addedNodes) {
-        if (n.nodeType === 1) {
-          if (!n.classList.contains(TAG_CLASS) && !n.classList.contains('amz-orig-title')) queue(n);
-        } else if (n.nodeType === 3 && n.parentElement) {
-          queue(n.parentElement);
+        if (!p || p.classList.contains(TAG_CLASS)) continue;
+        pending.add(p);
+        if (texts && r.target.nodeType === 3) texts.add(r.target);
+      } else {
+        for (const n of r.addedNodes) {
+          if (n.nodeType === 1) {
+            if (n.classList.contains(TAG_CLASS) || n.classList.contains('amz-orig-title')) continue;
+            pending.add(n);
+            if (els) els.add(n);
+          } else if (n.nodeType === 3 && n.parentElement) {
+            pending.add(n.parentElement);
+            if (texts) texts.add(n);
+          }
         }
       }
     }
+    if (s2tOn) {
+      try {
+        for (const el of topMost(els)) convertTree(el);
+        for (const t of texts) if (t.isConnected) convertTextNode(t);
+        for (const el of attrs) if (el.isConnected && !el.closest(S2T_SKIP)) convertAttrs(el);
+      } catch (e) { console.warn('[amazon-twd]', e); }
+      // 自己改字造成的變動紀錄不用再看
+      observer.takeRecords();
+    }
+    if (pending.size !== before || (pending.size && !timer)) schedule();
   }
 
   function start() {
     initS2T();
-    // 簡轉繁不必等匯率，先做
-    if (s2tOn) convertTree(document.body);
     observer = new MutationObserver(onMutations);
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    const opts = { childList: true, subtree: true, characterData: true };
+    if (s2tOn) { opts.attributes = true; opts.attributeFilter = S2T_ATTRS; }
+    // 從 document 開始看，頁面還在下載時新進來的內容也接得到
+    observer.observe(document, opts);
+    // 腳本啟動時已經在頁面上的內容先處理一次；簡轉繁不必等匯率
+    if (s2tOn) {
+      try { convertTree(document.documentElement); } catch (e) { console.warn('[amazon-twd]', e); }
+      observer.takeRecords();
+    }
     getRate().then((r) => {
       RATE = r;
-      queue(document.body);
+      pending.add(document.documentElement);
+      schedule();
     });
   }
 
-  start();
+  // document-start 時 <html> 偶爾還沒建立，等它出現再開始（要靠它的 lang 判斷語言）
+  if (document.documentElement) start();
+  else {
+    const wait = new MutationObserver(() => {
+      if (!document.documentElement) return;
+      wait.disconnect();
+      start();
+    });
+    wait.observe(document, { childList: true });
+  }
 })();
