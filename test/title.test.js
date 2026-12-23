@@ -17,6 +17,10 @@ test('原文標題：簡中頁面會抓日文原文顯示在標題下方，且�
   const div = p.doc.querySelector('.amz-orig-title');
   assert.equal(div.textContent, '原文：' + JA, '原文不可被簡轉繁改動');
   assert.equal(div.previousElementSibling.id, 'productTitle');
+  assert.equal(div.style.color, 'inherit', '原文與商品標題同色');
+  assert.equal(div.style.fontSize, '18px', '比商品標題小一級');
+  assert.equal(div.firstElementChild.textContent, '原文：');
+  assert.notEqual(div.firstElementChild.style.color, '', '「原文：」標示維持灰色');
   assert.equal(p.doc.querySelector('#productTitle').textContent.trim(), 'GP‐PRO 平板電腦 支架 車載');
   assert.equal(JSON.parse(p.w.localStorage.getItem('amz_orig_title_' + ASIN)).v, JA);
   await p.settle();

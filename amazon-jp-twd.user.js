@@ -2,7 +2,7 @@
 // @name         Amazon 台灣購物助手（台幣換算・繁體中文・原文標題）
 // @namespace    lin.amazon-jp-twd
 // @homepageURL  https://github.com/kulaLin/amazon-tw-helper
-// @version      1.7.0
+// @version      1.7.1
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
@@ -436,8 +436,14 @@
       const div = document.createElement('div');
       div.className = 'amz-orig-title';
       div.dataset.asin = asin;
-      div.textContent = '原文：' + orig.trim();
-      div.style.cssText = 'font-size:14px;color:#565959;margin-top:4px;line-height:1.4;';
+      // 與商品標題同色、小一級（桌機 24px → 18px；手機版標題較小，按比例縮）；「原文：」維持灰色
+      const label = document.createElement('span');
+      label.textContent = '原文：';
+      label.style.color = '#565959';
+      div.append(label, orig.trim());
+      const titlePx = parseFloat(getComputedStyle(titleEl).fontSize) || 24;
+      const px = Math.max(13, Math.round(titlePx * 0.75));
+      div.style.cssText = 'font-size:' + px + 'px;color:inherit;font-weight:400;margin-top:4px;line-height:1.35;';
       titleEl.insertAdjacentElement('afterend', div);
     };
     const key = TITLE_PREFIX + asin;
