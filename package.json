@@ -9,5 +9,6 @@
   "devDependencies": {
     "jsdom": "^26.0.0",
     "opencc-js": "1.4.2"
-  }
+  },
+  "license": "MIT"
 }

@@ -2,7 +2,9 @@
 // @name         Amazon 台灣購物助手（台幣換算・繁體中文・原文標題）
 // @namespace    lin.amazon-jp-twd
 // @homepageURL  https://github.com/kulaLin/amazon-tw-helper
-// @version      1.7.3
+// @supportURL   https://github.com/kulaLin/amazon-tw-helper/issues
+// @license      MIT
+// @version      1.7.4
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*

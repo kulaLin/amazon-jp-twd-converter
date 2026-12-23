@@ -71,7 +71,13 @@ node tools/bench-server.js
 
 `amazon-jp-twd.user.js` 是改名前的舊檔名，內容必須與 `amazon-tw-helper.user.js` 完全相同（`npm test` 會檢查），讓還在用舊更新網址的安裝能升級。改完腳本後執行 `npm run sync-legacy` 同步；預計在 1.8.0 之後移除。
 
+## 授權
+[MIT](LICENSE)
+
 ## 版本紀錄
+### 1.7.4
+- 新增：MIT 授權（`@license`、`LICENSE`）與問題回報連結（`@supportURL`）；功能沒有變動
+
 ### 1.7.3
 - 調整：原文標題不再顯示「原文：」字樣，字體大小改成和商品標題一樣（靠左側直線區分）
 
