@@ -16,26 +16,41 @@
 | `@license` 非必填，但沒寫等同「保留所有權利」且對使用者不清楚 | `@license MIT` | 符合 |
 | `@updateURL`、`@downloadURL` | Greasy Fork 會自動移除，從那裡安裝的人只會從 Greasy Fork 更新 | 不必改 |
 
-## 上架步驟
+## 上架步驟（從零開始）
 
-1. 登入 https://greasyfork.org （可用 GitHub 帳號登入）。
-2. 右上角帳號 →「發布你編寫的腳本」。
-3. 程式碼：貼上 `amazon-tw-helper.user.js` 的全部內容。
-4. 附加資訊：格式選 Markdown，貼上 `additional-info.md` 的全部內容。
-5. 語系：選「中文（台灣）」。規定要求名稱和說明標示正確的語言。
-6. 腳本類型：選「公開」。
-7. 上傳截圖（見下方「截圖」）。
-8. 發布。
+畫面文字以 Greasy Fork 繁體中文介面為準（2026-12-23 對照網站登入頁與官方翻譯檔）。標「未核對」的是翻譯檔裡沒查到的文字，以實際畫面為準。
 
-### 發布後設定自動同步
+### 1. 登入（第一次登入就會建立帳號）
 
-腳本頁 →「管理」→「同步」（以下欄位名稱憑記憶，以實際頁面為準）：
+1. 開 https://greasyfork.org/zh-TW ，點右上角「登入」。
+2. 在「透過外部帳號登入」底下點「以 GitHub 登入」。
+3. 跳到 GitHub 的授權頁，按綠色的授權按鈕（Authorize）。回到 Greasy Fork 就已登入，不必另外設密碼。
 
-- 同步來源網址：`https://raw.githubusercontent.com/kulaLin/amazon-tw-helper/main/amazon-tw-helper.user.js`
-- 同步方式：自動
-- 附加資訊也可以填同步網址：`https://raw.githubusercontent.com/kulaLin/amazon-tw-helper/main/docs/greasyfork/additional-info.md`
+### 2. 發佈腳本
 
-設好之後，只要推送到 GitHub 並提高 `@version`，Greasy Fork 會自己跟上，不必每次手動貼。
+1. 點右上角自己的帳號名稱，進入個人頁，點「發佈您撰寫的腳本」，會進到「發佈新腳本」。
+2. 「代碼」：在「或上傳：」選 `amazon-tw-helper.user.js`（或把檔案內容整份貼進框裡）。
+3. 「其他資訊」：把 `additional-info.md` 的內容整份貼上，格式選 Markdown（選項文字未核對）。可按「預覽」看結果。
+4. 「擷圖」：在「新增：」選 `1-product.png` 和 `2-language.png`。
+5. 「腳本類型」：選「公開的使用者腳本 - 所有人都能瀏覽與使用。」
+6. 「成人內容」：不要勾。
+7. 「語言設定」：維持「(自動偵測)」；發佈後如果顯示的語言不是繁體中文，再回來手動選。
+8. 「更新紀錄」：第一次發佈留空。
+9. 按「發佈腳本」。
+
+如果送出後出現警告而不是直接發佈，先不要勾「仍要儲存」，把警告內容記下來處理。
+
+### 3. 設定自動同步（之後推送到 GitHub 就自動更新）
+
+1. 在腳本頁點分頁「管理」，找到「同步原始碼」。
+2. 「提供一個網址：」填
+   `https://raw.githubusercontent.com/kulaLin/amazon-tw-helper/main/amazon-tw-helper.user.js`
+3. 「此腳本將會被同步：」選「自動」（定時檢查更新）。
+4. 「您還可以同步腳本的其他相關資訊（非必要）。」底下的「其他資訊」預設值填
+   `https://raw.githubusercontent.com/kulaLin/amazon-tw-helper/main/docs/greasyfork/additional-info.md`
+5. 按「更新設定並同步腳本」，看到「腳本已成功同步。」就完成。
+
+之後發新版只要提高 `@version` 並推送到 GitHub。
 
 ## 截圖
 
