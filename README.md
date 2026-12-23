@@ -35,6 +35,7 @@
 3. 之後版本更新由 Tampermonkey 依 `@updateURL` 自動檢查
 
 ## 注意
+- 本腳本為個人作品，與 Amazon 無關，也未經其授權或背書；Amazon 名稱與圖示為其各自權利人所有
 - 換算為約估，未含信用卡海外交易手續費與匯率波動；實際刷卡金額以銀行帳單為準
 - 簡轉繁使用 [opencc-js](https://github.com/nk2028/opencc-js) 1.4.2（由 jsDelivr 載入，`@require` 有固定版本與 SHA-256 檢查碼）。機器轉換難免有不自然的詞，可在腳本的 `TW_TERMS` 補詞
 
@@ -76,6 +77,9 @@ node tools/bench-server.js
 [MIT](LICENSE)
 
 ## 版本紀錄
+### 1.7.8
+- 新增：腳本圖示（`@icon`，原始檔 `docs/icon.png`），Tampermonkey 列表不再空白
+
 ### 1.7.7
 - 修正：字體風格選「台灣字體」沒有作用，怎麼切都是日文字體。Amazon JP 的樣式自己指定了日文字體，只改語言標記蓋不過去，改成直接指定字體
 

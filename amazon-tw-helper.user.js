@@ -4,7 +4,8 @@
 // @homepageURL  https://github.com/kulaLin/amazon-tw-helper
 // @supportURL   https://github.com/kulaLin/amazon-tw-helper/issues
 // @license      MIT
-// @version      1.7.7
+// @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABYElEQVRo3u2a3Q2CMBDH/5OoG7CCA+gCJiZ+LOKDL+7BAk7gGzM4hhucRb14KRRKLMKRu+SCD5b+f70PCC0QMDogoyPO7lo4fzinP/vjNfdbQ4ZYcwPmbkA+gOA2z2mDeZv49UCrHR+VPVZN4kmF+xC0xWzkK1+NhEynkeZ8a018u40+8ewZPm1KJ4DTjk+f1xqBAsqKt1LMUCz+5QZgAAZgAAZgAOMUd1kSXU9E99v7WnoUAP+5vMEQwsu5Q1ajqT4CbAHq3gF4AWUUAnoQDB8bh3CIFOLfnQF8CB78D5ByXhbMEGydi9iHkDApa8RPFbnaXBPRRdy1sGSXaILinJZipWB5P3mfllpE5+Lq03yhnE7JnwMpQX5sEkjS8upSIUZ0gjpCL12E89zv6T08HO1dyAAMwAAMwADUf9xV/nl9AhscureY1G/yid15XdusOyyms9E9iaMGkzjsofG4zRPLk2p5OhYwSgAAAABJRU5ErkJggg==
+// @version      1.7.8
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
