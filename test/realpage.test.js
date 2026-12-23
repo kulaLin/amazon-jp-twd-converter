@@ -45,9 +45,9 @@ for (const [file, name, urlPath] of [['pj.html', '商品頁（日圓）', '/dp/B
     assert.ok(left.length <= texts.length * 0.01);
     if (file === 'pj.html') {
       const o = p.doc.querySelector('.amz-orig-title');
-      assert.ok(o && /^原文：.*[\u3041-\u30ff]/.test(o.textContent), o && o.textContent);
+      assert.ok(o && /[\u3041-\u30ff]/.test(o.textContent), o && o.textContent);
       console.log('  標題：', p.doc.querySelector('#productTitle').textContent.trim());
-      console.log('  ', o.textContent);
+      console.log('  原文：', o.textContent);
     }
     // 穩定性：再等一輪不應該再多出標籤
     const before = p.doc.querySelectorAll('.amzjp-twd').length;

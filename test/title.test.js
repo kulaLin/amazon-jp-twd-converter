@@ -15,14 +15,14 @@ test('原文標題：簡中頁面會抓日文原文顯示在標題下方，且�
   assert.equal(p.calls.fetch[0].url, `https://${JP}/dp/${ASIN}?language=ja_JP`);
   assert.equal(p.calls.fetch[0].init.credentials, 'omit', '帶 cookie 會把使用者的語言設定改成日文');
   const div = p.doc.querySelector('.amz-orig-title');
-  assert.equal(div.textContent, '原文：' + JA, '原文不可被簡轉繁改動');
+  assert.equal(div.textContent, JA, '原文不可被簡轉繁改動，也不加「原文：」字樣');
   assert.equal(div.previousElementSibling.id, 'productTitle');
   assert.equal(div.style.color, 'inherit', '原文與商品標題同色');
-  assert.equal(div.style.fontSize, '18px', '比商品標題小一級');
+  assert.equal(div.style.fontSize, '24px', '與商品標題同大小（測試環境沒有樣式時用桌機版的 24px）');
   assert.match(div.style.borderLeft, /^3px solid/, '左側直線（引用樣式）');
   assert.equal(div.style.textDecoration, '', '不用底線，避免像連結');
-  assert.equal(div.firstElementChild.textContent, '原文：');
-  assert.notEqual(div.firstElementChild.style.color, '', '「原文：」標示維持灰色');
+  assert.equal(div.firstElementChild, null);
+  assert.equal(div.title, '原文標題');
   assert.equal(p.doc.querySelector('#productTitle').textContent.trim(), 'GP‐PRO 平板電腦 支架 車載');
   assert.equal(JSON.parse(p.w.localStorage.getItem('amz_orig_title_' + ASIN)).v, JA);
   await p.settle();
@@ -34,7 +34,7 @@ test('原文標題：簡中頁面會抓日文原文顯示在標題下方，且�
 test('原文標題：有快取就不再抓', async () => {
   const p = await load({ host: JP, path: `/gp/product/${ASIN}`, lang: 'zh-cn', body, storage: { ['amz_orig_title_' + ASIN]: { v: JA, t: Date.now() - 1000 } } });
   assert.equal(p.calls.fetch.length, 0);
-  assert.equal(p.doc.querySelector('.amz-orig-title').textContent, '原文：' + JA);
+  assert.equal(p.doc.querySelector('.amz-orig-title').textContent, JA);
   p.close();
 });
 
@@ -68,7 +68,7 @@ test('原文標題：切到另一個商品（規格切換）時換成新的原�
   p.doc.querySelector('#productTitle').textContent = ' 另一个商品 ';
   await p.settle();
   const divs = [...p.doc.querySelectorAll('.amz-orig-title')].map((d) => d.textContent);
-  assert.deepEqual(divs, ['原文：別の商品 ホルダー']);
+  assert.deepEqual(divs, ['別の商品 ホルダー']);
   p.close();
 });
 
@@ -91,7 +91,7 @@ test('原文標題：歐元區各站用各自的原文語系抓', async () => {
     const lang = host.endsWith('.ie') ? 'zh-tw' : 'en-gb';
     const p = await load({ host, path: `/dp/${ASIN}`, lang, rate: 35, body: '<span id="productTitle">Tablet holder</span>', fetch: okFetch('Titre original') });
     assert.equal(p.calls.fetch[0].url, `https://${host}/dp/${ASIN}?language=${want}`);
-    assert.equal(p.doc.querySelector('.amz-orig-title').textContent, '原文：Titre original');
+    assert.equal(p.doc.querySelector('.amz-orig-title').textContent, 'Titre original');
     p.close();
   }
 });
