@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/kulaLin/amazon-tw-helper
 // @supportURL   https://github.com/kulaLin/amazon-tw-helper/issues
 // @license      MIT
-// @version      1.7.4
+// @version      1.7.5
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
@@ -138,7 +138,9 @@
   const nf = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 });
   const TAG_CLASS = 'amzjp-twd';
   const MAX_PRICES_PER_TAG = 3;
-  const STYLE_BLOCK = 'display:block;font-size:1em;font-weight:inherit;color:#067d62;white-space:nowrap;text-align:right;';
+  // 不指定 text-align：跟著所在區塊的對齊方式走，台幣才會貼在價格下方
+  // （靠左的商品頁主價貼左邊，靠右的訂單明細貼右邊）。寫死靠右時，寬欄位裡的台幣會跑到最右邊、離價格很遠
+  const STYLE_BLOCK = 'display:block;font-size:1em;font-weight:inherit;color:#067d62;white-space:nowrap;';
   const STYLE_INLINE = 'display:inline;font-size:1em;font-weight:inherit;color:#067d62;white-space:nowrap;margin-left:.3em;';
 
   const twdText = (prices) =>
@@ -367,6 +369,9 @@
       });
     } catch (e) { /* 沒有選單功能的管理器就略過 */ }
     s2tOn = enabled && isSimplifiedPage() && typeof OpenCC !== 'undefined';
+    // 頁面標記成簡體中文時，瀏覽器會拿簡體字體（Windows 是微軟雅黑體）來畫漢字；
+    // 轉成繁體後把標記改成 zh-TW，漢字就會用台灣的字體（微軟正黑體／蘋方-繁），英數仍是 Amazon 自己的字體
+    if (s2tOn) document.documentElement.lang = 'zh-TW';
   }
 
   // ───────────────────────── 原文商品名 ─────────────────────────

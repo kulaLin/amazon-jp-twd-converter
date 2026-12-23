@@ -187,3 +187,16 @@ test('簡轉繁：自己改字不會造成無窮迴圈（處理次數有限）',
   mo.disconnect();
   p.close();
 });
+
+test('簡轉繁：開啟時把頁面語言標成 zh-TW（漢字改用台灣字體），關閉或非簡體頁面不動', async () => {
+  const on = await load({ host: JP, lang: 'zh-cn', body: '<span id="a">软件</span>' });
+  assert.equal(on.doc.documentElement.lang, 'zh-TW');
+  assert.equal(on.doc.querySelector('#a').textContent, '軟體');
+  on.close();
+  const off = await load({ host: JP, lang: 'zh-cn', gm: { s2t_enabled: false }, body: '<span>软件</span>' });
+  assert.equal(off.doc.documentElement.lang, 'zh-cn');
+  off.close();
+  const ja = await load({ host: JP, lang: 'ja-jp', body: '<span>ソフト</span>' });
+  assert.equal(ja.doc.documentElement.lang, 'ja-jp');
+  ja.close();
+});

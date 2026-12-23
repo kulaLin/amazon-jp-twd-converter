@@ -199,3 +199,14 @@ test('法文介面：千分位是不換行空白（1 234,56 €）也算對；�
   assert.deepEqual(p.tags('#e'), ['≈ -NT$35,000']);
   p.close();
 });
+
+test('台幣標籤不寫死對齊方式，跟著價格所在區塊走（貼著價格）', async () => {
+  const p = await load({ host: 'www.amazon.co.jp', body: '<div style="text-align:right">' + price('￥1,000') + '</div><div>' + price('￥2,000') + '</div>' });
+  const tags = [...p.doc.querySelectorAll('.amzjp-twd')];
+  assert.equal(tags.length, 2);
+  for (const tag of tags) {
+    assert.equal(tag.style.display, 'block');
+    assert.equal(tag.style.textAlign, '');
+  }
+  p.close();
+});
