@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/kulaLin/amazon-tw-helper
 // @supportURL   https://github.com/kulaLin/amazon-tw-helper/issues
 // @license      MIT
-// @version      1.7.6
+// @version      1.7.7
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
@@ -242,6 +242,7 @@
   const isSimplifiedPage = () => /^zh[-_](cn|hans|sg)/i.test(PAGE_LANG);
   // 字體風格：'tw' 台灣字體（預設）、'ja' 與 Amazon JP 日文版相同
   const FONT_PREF = 'font_style';
+  const TW_FONTS = '"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC","Noto Sans CJK TC"';
 
   // OpenCC 沒涵蓋的購物常見詞（簡體詞 → 台灣說法），要補詞加在這裡
   const TW_TERMS = [
@@ -375,11 +376,21 @@
     } catch (e) { /* 沒有選單功能的管理器就略過 */ }
     s2tOn = enabled && isSimplifiedPage() && typeof OpenCC !== 'undefined';
     if (!s2tOn) return;
-    // 漢字用哪套字體是瀏覽器依 <html lang> 決定的：標成簡體中文時 Windows 會用微軟雅黑體。
-    // 轉成繁體後改標成 zh-TW（微軟正黑體／蘋方-繁），或標成 ja（和 Amazon JP 日文版同一套字體）。
-    // 英數不受影響，仍是 Amazon 自己的字體
+    // 字體風格。Amazon JP 的樣式自己指定了日文字體，所以只改 <html lang> 換不了字體（1.7.5、1.7.6 就是這樣沒作用）：
+    // 「台灣字體」要用樣式直接蓋過去；「日文版風格」則不動 Amazon 的字體。
+    // 英數仍排在最前面用 Amazon 自己的字體；圖示字體（<i>、影片播放器）與等寬字不動
     const ja = gmGet(FONT_PREF, 'tw') === 'ja';
     document.documentElement.lang = ja ? 'ja' : 'zh-TW';
+    if (!ja) {
+      const skip = ':not(i):not([class*="vjs"]):not(code):not(pre):not(kbd):not(samp):not(.amz-orig-title)';
+      const style = document.createElement('style');
+      style.id = 'amz-twd-font';
+      style.textContent =
+        'body,body *' + skip + '{font-family:"Amazon Ember",Arial,' + TW_FONTS + ',sans-serif!important}' +
+        // 原文標題維持原文的字體（日文原文用日文字體）
+        '.amz-orig-title{font-family:"Amazon Ember",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,"Yu Gothic","Noto Sans JP",sans-serif!important}';
+      document.documentElement.appendChild(style);
+    }
     try {
       GM_registerMenuCommand('字體：' + (ja ? '日文版風格，點此改用台灣字體' : '台灣字體，點此改用日文版風格'), () => {
         try { GM_setValue(FONT_PREF, ja ? 'tw' : 'ja'); } catch (e) { /* ignore */ }

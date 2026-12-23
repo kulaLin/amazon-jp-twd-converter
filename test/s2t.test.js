@@ -193,10 +193,14 @@ test('簡轉繁：自己改字不會造成無窮迴圈（處理次數有限）',
 test('簡轉繁：開啟時把頁面語言標成 zh-TW（漢字改用台灣字體），關閉或非簡體頁面不動', async () => {
   const on = await load({ host: JP, lang: 'zh-cn', body: '<span id="a">软件</span>' });
   assert.equal(on.doc.documentElement.lang, 'zh-TW');
+  const css = on.doc.querySelector('#amz-twd-font').textContent;
+  assert.match(css, /Microsoft JhengHei/, '台灣字體要用樣式直接指定，只改 lang 蓋不過 Amazon 自己指定的日文字體');
+  assert.match(css, /^body,body \*[^{]*\{font-family:"Amazon Ember",Arial,/, '英數仍用 Amazon 的字體');
   assert.equal(on.doc.querySelector('#a').textContent, '軟體');
   on.close();
   const off = await load({ host: JP, lang: 'zh-cn', gm: { s2t_enabled: false }, body: '<span>软件</span>' });
   assert.equal(off.doc.documentElement.lang, 'zh-cn');
+  assert.equal(off.doc.querySelector('#amz-twd-font'), null);
   off.close();
   const ja = await load({ host: JP, lang: 'ja-jp', body: '<span>ソフト</span>' });
   assert.equal(ja.doc.documentElement.lang, 'ja-jp');
@@ -209,6 +213,7 @@ test('字體風格：選「日文版風格」時頁面標成 ja，簡轉繁與�
   const p = await load({ host: JP, path: '/dp/B000000001', lang: 'zh-cn', gm: { font_style: 'ja' }, fetch,
     body: '<span id="productTitle">平板电脑 支架</span><span id="a">软件</span><span id="b" lang="ja">软件</span>' });
   assert.equal(p.doc.documentElement.lang, 'ja');
+  assert.equal(p.doc.querySelector('#amz-twd-font'), null, '日文版風格不動 Amazon 的字體');
   assert.equal(p.doc.querySelector('#a').textContent, '軟體', '整頁標成 ja 不可讓簡轉繁停擺');
   assert.equal(p.doc.querySelector('#b').textContent, '软件', '頁面裡原本標成日文的區塊仍然不轉');
   const o = p.doc.querySelector('.amz-orig-title');
