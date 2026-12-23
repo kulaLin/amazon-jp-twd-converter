@@ -83,12 +83,14 @@ test('簡轉繁：繁體、日文、英文頁面不啟用', async () => {
 
 test('簡轉繁：選單可關閉；關閉後不轉換', async () => {
   const on = await load({ host: JP, lang: 'zh-cn', body: `<span id="a">软件</span>` });
-  assert.equal(on.calls.menu.length, 1);
+  assert.equal(on.calls.menu.length, 2);
   assert.match(on.calls.menu[0].label, /已開啟/);
+  assert.match(on.calls.menu[1].label, /^字體：台灣字體/);
   on.close();
   const off = await load({ host: JP, lang: 'zh-cn', gm: { s2t_enabled: false }, body: `<span id="a">软件</span>${price('JP¥1,000')}` });
   assert.equal(text(off, '#a'), '软件');
   assert.match(off.calls.menu[0].label, /已關閉/);
+  assert.equal(off.calls.menu.length, 1, '簡轉繁關閉時不顯示字體選項');
   assert.deepEqual(off.tags(), ['≈ NT$200']);
   off.close();
 });
@@ -199,4 +201,18 @@ test('簡轉繁：開啟時把頁面語言標成 zh-TW（漢字改用台灣字�
   const ja = await load({ host: JP, lang: 'ja-jp', body: '<span>ソフト</span>' });
   assert.equal(ja.doc.documentElement.lang, 'ja-jp');
   ja.close();
+});
+
+test('字體風格：選「日文版風格」時頁面標成 ja，簡轉繁與原文標題照常運作', async () => {
+  const JA = 'タブレット ホルダー 車載';
+  const fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve('<span id="productTitle">' + JA + '</span>') });
+  const p = await load({ host: JP, path: '/dp/B000000001', lang: 'zh-cn', gm: { font_style: 'ja' }, fetch,
+    body: '<span id="productTitle">平板电脑 支架</span><span id="a">软件</span><span id="b" lang="ja">软件</span>' });
+  assert.equal(p.doc.documentElement.lang, 'ja');
+  assert.equal(p.doc.querySelector('#a').textContent, '軟體', '整頁標成 ja 不可讓簡轉繁停擺');
+  assert.equal(p.doc.querySelector('#b').textContent, '软件', '頁面裡原本標成日文的區塊仍然不轉');
+  const o = p.doc.querySelector('.amz-orig-title');
+  assert.equal(o.textContent, JA, '整頁標成 ja 不可讓原文標題誤判成「本來就是原文」');
+  assert.equal(o.lang, 'ja');
+  p.close();
 });

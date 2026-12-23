@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/kulaLin/amazon-tw-helper
 // @supportURL   https://github.com/kulaLin/amazon-tw-helper/issues
 // @license      MIT
-// @version      1.7.5
+// @version      1.7.6
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
@@ -237,7 +237,11 @@
   // 只在 Amazon JP、且網站語言是簡體中文時啟用；可從油猴選單開關
   const S2T_PREF = 's2t_enabled';
   const gmGet = (k, d) => { try { return GM_getValue(k, d); } catch (e) { return d; } };
-  const isSimplifiedPage = () => /^zh[-_](cn|hans|sg)/i.test(document.documentElement.lang || '');
+  // 網站原本的語言標記；腳本之後會為了換字體去改 <html lang>，判斷語言一律用這個
+  let PAGE_LANG = '';
+  const isSimplifiedPage = () => /^zh[-_](cn|hans|sg)/i.test(PAGE_LANG);
+  // 字體風格：'tw' 台灣字體（預設）、'ja' 與 Amazon JP 日文版相同
+  const FONT_PREF = 'font_style';
 
   // OpenCC 沒涵蓋的購物常見詞（簡體詞 → 台灣說法），要補詞加在這裡
   const TW_TERMS = [
@@ -312,7 +316,7 @@
     return out;
   }
 
-  const S2T_SKIP = 'script,style,noscript,textarea,code,pre,.amz-orig-title,[contenteditable=""],[contenteditable="true"],[lang|="ja"]';
+  const S2T_SKIP = 'script,style,noscript,textarea,code,pre,.amz-orig-title,[contenteditable=""],[contenteditable="true"],:not(html)[lang|="ja"]';
   const S2T_ATTRS = ['placeholder', 'title', 'alt', 'aria-label'];
   const S2T_ATTR_SEL = S2T_ATTRS.map((a) => '[' + a + ']').join(',');
   // 文字節點 → { src: 轉換前的原文, out: 轉換後的內容 }；內容沒變就不再處理
@@ -360,6 +364,7 @@
 
   let s2tOn = false;
   function initS2T() {
+    PAGE_LANG = document.documentElement.lang || '';
     if (!SITE.s2t) return;
     const enabled = gmGet(S2T_PREF, true) !== false;
     try {
@@ -369,9 +374,18 @@
       });
     } catch (e) { /* 沒有選單功能的管理器就略過 */ }
     s2tOn = enabled && isSimplifiedPage() && typeof OpenCC !== 'undefined';
-    // 頁面標記成簡體中文時，瀏覽器會拿簡體字體（Windows 是微軟雅黑體）來畫漢字；
-    // 轉成繁體後把標記改成 zh-TW，漢字就會用台灣的字體（微軟正黑體／蘋方-繁），英數仍是 Amazon 自己的字體
-    if (s2tOn) document.documentElement.lang = 'zh-TW';
+    if (!s2tOn) return;
+    // 漢字用哪套字體是瀏覽器依 <html lang> 決定的：標成簡體中文時 Windows 會用微軟雅黑體。
+    // 轉成繁體後改標成 zh-TW（微軟正黑體／蘋方-繁），或標成 ja（和 Amazon JP 日文版同一套字體）。
+    // 英數不受影響，仍是 Amazon 自己的字體
+    const ja = gmGet(FONT_PREF, 'tw') === 'ja';
+    document.documentElement.lang = ja ? 'ja' : 'zh-TW';
+    try {
+      GM_registerMenuCommand('字體：' + (ja ? '日文版風格，點此改用台灣字體' : '台灣字體，點此改用日文版風格'), () => {
+        try { GM_setValue(FONT_PREF, ja ? 'tw' : 'ja'); } catch (e) { /* ignore */ }
+        location.reload();
+      });
+    } catch (e) { /* 沒有選單功能的管理器就略過 */ }
   }
 
   // ───────────────────────── 原文商品名 ─────────────────────────
@@ -430,7 +444,7 @@
     const titleEl = document.querySelector('#productTitle');
     if (!titleEl) return;
     // 頁面本來就是原文語系，不用再抓一次
-    if ((document.documentElement.lang || '').toLowerCase().startsWith(SITE.lang)) return;
+    if (PAGE_LANG.toLowerCase().startsWith(SITE.lang)) return;
     const asin = (location.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/) || [])[1];
     if (!asin || titleEl.dataset.origAsin === asin) return;
     titleEl.dataset.origAsin = asin;
@@ -447,6 +461,7 @@
       // 不用底線或外框以免像連結、按鈕。字體大小、行高、顏色都跟商品標題一樣
       div.textContent = orig.trim();
       div.title = '原文標題';
+      div.lang = SITE.lang; // 原文用該語言的字體顯示（日文原文就和日文版頁面同一套字體）
       const cs = getComputedStyle(titleEl);
       const px = parseFloat(cs.fontSize) || 24;
       const lh = parseFloat(cs.lineHeight) ? cs.lineHeight : '1.3';
