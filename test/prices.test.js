@@ -211,21 +211,29 @@ test('台幣標籤不寫死對齊方式，跟著價格所在區塊走（貼著�
   p.close();
 });
 
-test('貨幣選單：本站幣別那一列下方註明台幣是腳本加的，只加一次；選台幣時不加', async () => {
-  const row = (c) => '<div id="row"><span style="display:inline">' + c + '</span><a href="#">更改</a></div>';
-  const p = await load({ host: JP, body: '<div id="m"></div>' });
-  p.doc.querySelector('#m').innerHTML = row('JP¥ - JPY - 日元');
-  await p.settle();
-  p.doc.querySelector('#m').appendChild(p.doc.createElement('p')).textContent = 'JP¥500';
-  await p.settle();
-  const notes = p.doc.querySelectorAll('.amz-tw-note');
-  assert.equal(notes.length, 1);
-  assert.equal(notes[0].previousElementSibling.id, 'row', '放在整列下面，不擠開「更改」');
-  assert.equal(notes[0].textContent, '已由「Amazon 台灣購物助手」加註約略台幣');
-  assert.equal(p.doc.querySelector('#row').textContent, 'JP¥ - JPY - 日元更改', '原本的幣別文字不動');
-  assert.deepEqual(p.errors, []);
-  p.close();
-  const tw = await load({ host: JP, body: row('TWD - TWD - 新台幣') });
-  assert.equal(tw.doc.querySelectorAll('.amz-tw-note').length, 0);
-  tw.close();
+test('貨幣選單：本站幣別後面註明台幣是腳本加的，各種標記結構都認得，只加一次；選台幣時不加', async () => {
+  const shapes = {
+    單一節點: '<div><span>JP¥ - JPY - 日元</span><a>更改</a></div>',
+    文字與連結同層且有換行: '<div>\n  JP¥ - JPY - 日元\n  <a>更改</a>\n</div>',
+    拆成多個節點: '<div><span><span>JP¥</span> - <span>JPY</span> - <span>日元</span></span><a>更改</a></div>',
+    含方向符號: '<a><span><bdi>\u200eJP¥\u200e</bdi>\n - JPY\n - 日元</span><span>更改</span></a>',
+  };
+  for (const [name, html] of Object.entries(shapes)) {
+    const p = await load({ host: JP, body: '<div id="m"></div>' });
+    p.doc.querySelector('#m').innerHTML = html;
+    await p.settle();
+    p.doc.querySelector('#m').appendChild(p.doc.createElement('p')).textContent = 'JP¥500';
+    await p.settle();
+    const notes = p.doc.querySelectorAll('.amz-tw-note');
+    assert.equal(notes.length, 1, name);
+    assert.equal(notes[0].textContent, '已加註台幣');
+    assert.match(p.doc.querySelector('#m').textContent.replace(/[\s\u200e]+/g, ''), /^JP¥-JPY-日元已加註台幣更改/, name);
+    assert.deepEqual(p.errors, []);
+    p.close();
+  }
+  for (const body of ['<div><span>TWD - TWD - 新台幣</span></div>', '<p>付款以 JPY 計價</p>']) {
+    const p = await load({ host: JP, body });
+    assert.equal(p.doc.querySelectorAll('.amz-tw-note').length, 0);
+    p.close();
+  }
 });

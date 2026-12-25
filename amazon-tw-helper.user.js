@@ -5,7 +5,7 @@
 // @supportURL   https://github.com/kulaLin/amazon-tw-helper/issues
 // @license      MIT
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABYElEQVRo3u2a3Q2CMBDH/5OoG7CCA+gCJiZ+LOKDL+7BAk7gGzM4hhucRb14KRRKLMKRu+SCD5b+f70PCC0QMDogoyPO7lo4fzinP/vjNfdbQ4ZYcwPmbkA+gOA2z2mDeZv49UCrHR+VPVZN4kmF+xC0xWzkK1+NhEynkeZ8a018u40+8ewZPm1KJ4DTjk+f1xqBAsqKt1LMUCz+5QZgAAZgAAZgAOMUd1kSXU9E99v7WnoUAP+5vMEQwsu5Q1ajqT4CbAHq3gF4AWUUAnoQDB8bh3CIFOLfnQF8CB78D5ByXhbMEGydi9iHkDApa8RPFbnaXBPRRdy1sGSXaILinJZipWB5P3mfllpE5+Lq03yhnE7JnwMpQX5sEkjS8upSIUZ0gjpCL12E89zv6T08HO1dyAAMwAAMwADUf9xV/nl9AhscureY1G/yid15XdusOyyms9E9iaMGkzjsofG4zRPLk2p5OhYwSgAAAABJRU5ErkJggg==
-// @version      1.7.9
+// @version      1.7.10
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
@@ -135,52 +135,38 @@
   }
 
   // ───────────────────────── 語言／貨幣選單裡的說明 ─────────────────────────
+  // 在選項文字後面同一行加短註記，不增加選單高度；完整說明放在滑鼠提示。
   // 選單是滑鼠移過去才載入，結構可能會變，所以用文字辨認選項，不靠 Amazon 的 class。
-  // 選項文字可能分成好幾層（例如「ZH」另外包一層），往上找幾層到整個選項
-  function menuOption(node, re) {
-    if (location.pathname.includes('/customer-preferences/')) return null; // 完整的設定頁不加
-    let host = node.parentElement;
-    for (let i = 0; host && i < 3 && !re.test(host.textContent); i++) host = host.parentElement;
-    return host && re.test(host.textContent) && !host.closest('select,button') ? host : null;
-  }
-
-  function makeMenuNote(node, text) {
-    const note = document.createElement('span');
-    note.className = 'amz-tw-note';
-    note.textContent = text;
-    note.style.cssText = 'display:block;font-size:11px;line-height:1.4;color:#565959;white-space:normal;';
-    // 選單打開、有了實際位置之後，再把說明對齊選項文字的左緣（避開前面的圓形選取鈕）
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(() => {
-        const box = note.getBoundingClientRect();
-        if (!box.width) return;
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        const shift = range.getBoundingClientRect().left - box.left;
-        if (shift > 1 && shift < 80) note.style.marginLeft = Math.round(shift) + 'px';
-        ro.disconnect();
-      });
-      ro.observe(note);
+  // 選項文字可能拆成好幾個節點（「JP¥」「JPY」各包一層），也可能夾著換行或看不見的方向符號
+  const plain = (t) => t.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
+  function addMenuNote(node, re, text, title) {
+    if (location.pathname.includes('/customer-preferences/')) return; // 完整的設定頁不加
+    for (let host = node.parentElement, i = 0; host && i < 6; host = host.parentElement, i++) {
+      const all = plain(host.textContent);
+      if (all.length > 60) return;
+      if (!re.test(all)) continue;
+      if (host.closest('select') || host.querySelector('.amz-tw-note')) return;
+      // 找到選項文字結束的那個節點，註記接在它後面（後面可能還有「更改」連結）
+      const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      let seenText = '';
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        seenText += t.nodeValue;
+        if (!re.test(plain(seenText))) continue;
+        const note = document.createElement('span');
+        note.className = 'amz-tw-note';
+        note.textContent = text;
+        note.title = title;
+        note.style.cssText = 'display:inline;margin-left:6px;font-size:11px;line-height:1;color:#565959;white-space:nowrap;';
+        t.parentNode.insertBefore(note, t.nextSibling);
+        return;
+      }
+      return;
     }
-    return note;
   }
 
-  // 「JP¥ - JPY - 日元」下方註明台幣是這支腳本加的。貨幣選成台幣時不換算，也就不會出現這行
-  const CUR_OPTION = new RegExp('^\\s*\\S{1,4}\\s*-\\s*' + SITE.cur + '\\s*-\\s*\\S.{0,30}$');
-  function addCurrencyNote(node) {
-    const host = menuOption(node, CUR_OPTION);
-    if (!host) return;
-    // 同一列右邊還有「更改」連結，說明要放在整列下面才不會把它擠開
-    let row = host;
-    while (row.parentElement && /^inline/.test(getComputedStyle(row).display)) row = row.parentElement;
-    if (row.parentElement && /flex|grid/.test(getComputedStyle(row.parentElement).display)) row = row.parentElement;
-    const whole = row !== document.body && row.textContent.trim().length <= 50;
-    const next = row.nextElementSibling;
-    if (whole && next && next.classList.contains('amz-tw-note')) return;
-    const note = makeMenuNote(node, '已由「Amazon 台灣購物助手」加註約略台幣');
-    if (whole) row.insertAdjacentElement('afterend', note);
-    else host.appendChild(note);
-  }
+  // 「JP¥ - JPY - 日元」後面註明台幣是這支腳本加的。貨幣選成台幣時不換算，也就不會出現
+  const CUR_OPTION = new RegExp('^\\S{1,6} ?[-–—] ?' + SITE.cur + ' ?[-–—] ?[^\\s-]');
+  const addCurrencyNote = (node) => addMenuNote(node, CUR_OPTION, '已加註台幣', '台幣金額由「Amazon 台灣購物助手」依即時匯率估算');
 
   // ───────────────────────── 台幣標籤 ─────────────────────────
   let RATE = null; // { rate, src }
@@ -262,10 +248,11 @@
     const curOptions = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       // 便宜的檢查放前面：絕大多數文字節點沒有幣別符號
-      if (!SITE.quick.test(node.nodeValue)) continue;
+      const isCur = node.nodeValue.includes(SITE.cur);
+      if (!isCur && !SITE.quick.test(node.nodeValue)) continue;
       const p = node.parentElement;
       if (!p || p.closest(TEXT_SKIP)) continue;
-      if (CUR_OPTION.test(p.textContent) || node.nodeValue.includes(SITE.cur)) curOptions.push(node);
+      if (isCur) curOptions.push(node);
       const prices = findPrices(node.nodeValue);
       if (prices.length) hits.push([node, prices]);
     }
@@ -404,14 +391,10 @@
     if (LANG_OPTION_START.test(out)) addLangNote(node);
   }
 
-  // 語言選單的「中文 (簡體) - ZH」下方註明畫面上的繁體是這支腳本轉的
+  // 語言選單的「中文 (簡體) - ZH」後面註明畫面上的繁體是這支腳本轉的
   const LANG_OPTION_START = /^\s*中文\s*[(（]簡體[)）]/;
-  const LANG_OPTION = /^\s*中文\s*[(（]簡體[)）]\s*-\s*ZH\s*$/;
-  function addLangNote(node) {
-    const host = menuOption(node, LANG_OPTION);
-    if (!host) return;
-    host.appendChild(makeMenuNote(node, '已由「Amazon 台灣購物助手」轉為繁體'));
-  }
+  const LANG_OPTION = /^中文 ?[(（]簡體[)）] ?[-–—] ?ZH/;
+  const addLangNote = (node) => addMenuNote(node, LANG_OPTION, '已轉繁體', '已由「Amazon 台灣購物助手」轉為繁體');
 
   function convertTree(root) {
     if (root.closest(S2T_SKIP)) return;
