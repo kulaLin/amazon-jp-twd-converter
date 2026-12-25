@@ -5,7 +5,7 @@
 // @supportURL   https://github.com/kulaLin/amazon-tw-helper/issues
 // @license      MIT
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABYElEQVRo3u2a3Q2CMBDH/5OoG7CCA+gCJiZ+LOKDL+7BAk7gGzM4hhucRb14KRRKLMKRu+SCD5b+f70PCC0QMDogoyPO7lo4fzinP/vjNfdbQ4ZYcwPmbkA+gOA2z2mDeZv49UCrHR+VPVZN4kmF+xC0xWzkK1+NhEynkeZ8a018u40+8ewZPm1KJ4DTjk+f1xqBAsqKt1LMUCz+5QZgAAZgAAZgAOMUd1kSXU9E99v7WnoUAP+5vMEQwsu5Q1ajqT4CbAHq3gF4AWUUAnoQDB8bh3CIFOLfnQF8CB78D5ByXhbMEGydi9iHkDApa8RPFbnaXBPRRdy1sGSXaILinJZipWB5P3mfllpE5+Lq03yhnE7JnwMpQX5sEkjS8upSIUZ0gjpCL12E89zv6T08HO1dyAAMwAAMwADUf9xV/nl9AhscureY1G/yid15XdusOyyms9E9iaMGkzjsofG4zRPLk2p5OhYwSgAAAABJRU5ErkJggg==
-// @version      1.7.11
+// @version      1.7.12
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
@@ -143,7 +143,7 @@
     if (location.pathname.includes('/customer-preferences/')) return; // 完整的設定頁不加
     for (let host = node.parentElement, i = 0; host && i < 6; host = host.parentElement, i++) {
       const all = plain(host.textContent);
-      if (all.length > 60) return;
+      if (all.length > 200) return;
       if (!re.test(all)) continue;
       if (host.closest('select') || host.querySelector('.amz-tw-note')) return;
       // 找到選項文字結束的那個節點，註記接在它後面（後面可能還有「更改」連結）
@@ -164,8 +164,10 @@
     }
   }
 
+  // Amazon 的標記是 <span>JP¥</span> - <span>JPY</span> - 日元，而且可能和「更改貨幣」標題、連結同在一個區塊，
+  // 所以不能要求整個區塊以幣別符號開頭。
   // 「JP¥ - JPY - 日元」後面註明台幣是這支腳本加的。貨幣選成台幣時不換算，也就不會出現
-  const CUR_OPTION = new RegExp('^\\S{1,6} ?[-–—] ?' + SITE.cur + ' ?[-–—] ?[^\\s-]');
+  const CUR_OPTION = new RegExp('[^\\s-] ?[-–—] ?' + SITE.cur + ' ?[-–—] ?[^\\s-]');
   const addCurrencyNote = (node) => addMenuNote(node, CUR_OPTION, '已加註台幣', '台幣金額由「Amazon 台灣購物助手」依即時匯率估算');
 
   // ───────────────────────── 台幣標籤 ─────────────────────────

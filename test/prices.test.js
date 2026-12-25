@@ -258,3 +258,24 @@ test('貨幣選單：其他站的本站幣別也會註明', async () => {
     p.close();
   }));
 });
+
+test('貨幣選單：用 Amazon 實際的標記，標題、連結、幣別同在一個區塊也認得', async () => {
+  const sp = (x) => '<span style="unicode-bidi:isolate; direction:ltr;" dir="ltr">' + x + '</span>';
+  const name = (sym, code, n) => sp(sym) + ' - ' + sp(code) + ' - ' + n;
+  const wraps = [
+    (c) => '<div>變更幣別 <a>了解更多</a><div>' + c + '<a>變更</a></div></div>',
+    (c) => '<div><span>變更幣別</span><a>了解更多</a>' + c + '<a>變更</a></div>', // 全部同一層
+    (c) => '<a><span class="nav-text">' + c + '</span></a>',
+  ];
+  const sites = [['www.amazon.com', 'US$', 'USD', '美元'], [JP, 'JP¥', 'JPY', '日元'], ['www.amazon.de', '€', 'EUR', 'Euro']];
+  await Promise.all(sites.flatMap(([host, sym, code, n]) => wraps.map(async (wrap, i) => {
+    const p = await load({ host, lang: 'zh-tw', body: '<div id="m"></div>' });
+    p.doc.querySelector('#m').innerHTML = wrap(name(sym, code, n));
+    await p.settle();
+    const notes = p.doc.querySelectorAll('.amz-tw-note');
+    assert.equal(notes.length, 1, host + ' 結構 ' + i);
+    assert.ok(notes[0].previousSibling.nodeValue.endsWith(n), '接在幣別名稱後面');
+    assert.deepEqual(p.errors, []);
+    p.close();
+  })));
+});
