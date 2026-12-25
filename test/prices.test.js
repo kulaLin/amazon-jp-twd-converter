@@ -237,3 +237,24 @@ test('貨幣選單：本站幣別後面註明台幣是腳本加的，各種標�
     p.close();
   }
 });
+
+test('貨幣選單：其他站的本站幣別也會註明', async () => {
+  const cases = [
+    ['www.amazon.com', '$ - USD - US Dollar', '$ - USD - 美元'],
+    ['www.amazon.co.uk', '£ - GBP - British Pound', '£ - GBP - Pounds'],
+    ['www.amazon.de', '€ - EUR - Euro', '€ - EUR - Euro'],
+    ['www.amazon.fr', '€ - EUR - Euro', '€ - EUR - Euro'],
+    ['www.amazon.it', '€ - EUR - Euro', '€ - EUR - Euro'],
+    ['www.amazon.es', '€ - EUR - Euro', '€ - EUR - Euro'],
+    ['www.amazon.nl', '€ - EUR - Euro', '€ - EUR - Euro'],
+    ['www.amazon.com.be', '€ - EUR - Euro', '€ - EUR - Euro'],
+    ['www.amazon.ie', '€ - EUR - Euro', '€ - EUR - Euro'],
+  ];
+  await Promise.all(cases.map(async ([host, a, b]) => {
+    const p = await load({ host, lang: 'en', rate: 35, body: `<div id="a"><span>${a}</span><a>Change</a></div><div id="b"><span>${b}</span><a>Change</a></div><div id="c"><span>TWD - TWD - New Taiwan Dollar</span></div>` });
+    for (const id of ['a', 'b']) assert.equal(p.doc.querySelectorAll(`#${id} .amz-tw-note`).length, 1, host + ' ' + id);
+    assert.equal(p.doc.querySelectorAll('#c .amz-tw-note').length, 0, host);
+    assert.deepEqual(p.errors, []);
+    p.close();
+  }));
+});
