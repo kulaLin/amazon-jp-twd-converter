@@ -66,6 +66,6 @@
 
 ## 上架後
 
-- README 的「安裝」段落加上 Greasy Fork 連結，放在 GitHub raw 連結前面。
+- README 最上方和「安裝」段落的安裝連結，改成 Greasy Fork 的腳本網址。
 - 使用量看 Greasy Fork 腳本頁的「統計」：每日安裝數與更新檢查數。更新檢查數大致等於實際還在用的人數。
 - 已經從 GitHub 安裝的人會繼續從 GitHub 更新，兩邊互不影響。
