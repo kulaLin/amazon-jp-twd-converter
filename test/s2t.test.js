@@ -221,3 +221,25 @@ test('字體風格：選「日文版風格」時頁面標成 ja，簡轉繁與�
   assert.equal(o.lang, 'ja');
   p.close();
 });
+
+test('語言選單：「中文 (簡體)」下方註明是腳本轉的繁體，只加一次；關閉時不加', async () => {
+  const menu = '<a href="#switch-lang=ja_JP"><span>日本語 - JA</span></a><a id="zh" href="#switch-lang=zh_CN"><span><i></i>中文 (简体) - ZH</span></a>';
+  const p = await load({ host: JP, lang: 'zh-cn', body: '<div id="m"></div><p id="x">支持中文 (简体) 显示</p>' });
+  // 選單是滑鼠移過去才載入的
+  p.doc.querySelector('#m').innerHTML = menu;
+  await p.settle();
+  const notes = p.doc.querySelectorAll('.amz-tw-note');
+  assert.equal(notes.length, 1);
+  assert.ok(notes[0].closest('#zh'));
+  assert.equal(notes[0].textContent, '已由「Amazon 台灣購物助手」轉為繁體');
+  assert.match(text(p, '#zh'), /^中文 \(簡體\) - ZH/, '保留 Amazon 原本的選項文字');
+  // 「ZH」另外包一層、整塊重畫
+  p.doc.querySelector('#m').innerHTML = '<label id="zh"><span>中文 (简体) - <b>ZH</b></span></label>';
+  await p.settle();
+  assert.equal(p.doc.querySelectorAll('.amz-tw-note').length, 1);
+  assert.deepEqual(p.errors, []);
+  p.close();
+  const off = await load({ host: JP, lang: 'zh-cn', gm: { s2t_enabled: false }, body: menu });
+  assert.equal(off.doc.querySelectorAll('.amz-tw-note').length, 0);
+  off.close();
+});

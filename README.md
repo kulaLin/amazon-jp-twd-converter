@@ -2,12 +2,18 @@
 
 給台灣使用者的 Amazon 油猴腳本（Tampermonkey userscript），支援日本、美國、英國與歐元區七站：台幣換算、原文商品名、Amazon JP 簡體轉繁體（台灣用語）。
 
-| 幣別 | 站 |
-|---|---|
-| 日圓 | amazon.co.jp |
-| 美元 | amazon.com |
-| 英鎊 | amazon.co.uk |
-| 歐元 | amazon.de、amazon.fr、amazon.it、amazon.es、amazon.nl、amazon.com.be、amazon.ie |
+| 幣別 | 國家 | 網站 |
+|:---|:---|:---|
+| 日圓 JPY | 日本 | amazon.co.jp |
+| 美元 USD | 美國 | amazon.com |
+| 英鎊 GBP | 英國 | amazon.co.uk |
+| 歐元 EUR | 德國 | amazon.de |
+| 歐元 EUR | 法國 | amazon.fr |
+| 歐元 EUR | 義大利 | amazon.it |
+| 歐元 EUR | 西班牙 | amazon.es |
+| 歐元 EUR | 荷蘭 | amazon.nl |
+| 歐元 EUR | 比利時 | amazon.com.be |
+| 歐元 EUR | 愛爾蘭 | amazon.ie |
 
 > 本專案原名 `amazon-jp-twd-converter`，1.6.0 起改名。已安裝舊版的人會自動更新，不必重裝。
 
@@ -77,6 +83,10 @@ node tools/bench-server.js
 [MIT](LICENSE)
 
 ## 版本紀錄
+### 1.7.9
+- 新增：Amazon JP 語言選單的「中文 (簡體) - ZH」下方註明「已由『Amazon 台灣購物助手』轉為繁體」（簡轉繁開啟時才顯示）
+- 新增：貨幣選單的本站幣別（例如「JP¥ - JPY - 日元」）下方註明「已由『Amazon 台灣購物助手』加註約略台幣」；貨幣選成台幣時不換算，也不顯示
+
 ### 1.7.8
 - 新增：腳本圖示（`@icon`，原始檔 `docs/icon.png`），Tampermonkey 列表不再空白
 

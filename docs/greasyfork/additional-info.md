@@ -2,12 +2,18 @@
 
 ## 支援的站
 
-| 幣別 | 站 |
-|---|---|
-| 日圓 | amazon.co.jp |
-| 美元 | amazon.com |
-| 英鎊 | amazon.co.uk |
-| 歐元 | amazon.de、amazon.fr、amazon.it、amazon.es、amazon.nl、amazon.com.be、amazon.ie |
+| 幣別 | 國家 | 網站 |
+|:---|:---|:---|
+| 日圓 JPY | 日本 | amazon.co.jp |
+| 美元 USD | 美國 | amazon.com |
+| 英鎊 GBP | 英國 | amazon.co.uk |
+| 歐元 EUR | 德國 | amazon.de |
+| 歐元 EUR | 法國 | amazon.fr |
+| 歐元 EUR | 義大利 | amazon.it |
+| 歐元 EUR | 西班牙 | amazon.es |
+| 歐元 EUR | 荷蘭 | amazon.nl |
+| 歐元 EUR | 比利時 | amazon.com.be |
+| 歐元 EUR | 愛爾蘭 | amazon.ie |
 
 ## 功能
 

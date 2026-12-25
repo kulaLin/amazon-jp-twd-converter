@@ -210,3 +210,22 @@ test('台幣標籤不寫死對齊方式，跟著價格所在區塊走（貼著�
   }
   p.close();
 });
+
+test('貨幣選單：本站幣別那一列下方註明台幣是腳本加的，只加一次；選台幣時不加', async () => {
+  const row = (c) => '<div id="row"><span style="display:inline">' + c + '</span><a href="#">更改</a></div>';
+  const p = await load({ host: JP, body: '<div id="m"></div>' });
+  p.doc.querySelector('#m').innerHTML = row('JP¥ - JPY - 日元');
+  await p.settle();
+  p.doc.querySelector('#m').appendChild(p.doc.createElement('p')).textContent = 'JP¥500';
+  await p.settle();
+  const notes = p.doc.querySelectorAll('.amz-tw-note');
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].previousElementSibling.id, 'row', '放在整列下面，不擠開「更改」');
+  assert.equal(notes[0].textContent, '已由「Amazon 台灣購物助手」加註約略台幣');
+  assert.equal(p.doc.querySelector('#row').textContent, 'JP¥ - JPY - 日元更改', '原本的幣別文字不動');
+  assert.deepEqual(p.errors, []);
+  p.close();
+  const tw = await load({ host: JP, body: row('TWD - TWD - 新台幣') });
+  assert.equal(tw.doc.querySelectorAll('.amz-tw-note').length, 0);
+  tw.close();
+});
