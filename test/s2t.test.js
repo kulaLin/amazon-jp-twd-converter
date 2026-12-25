@@ -245,3 +245,11 @@ test('語言選單：「中文 (簡體)」後面註明是腳本轉的繁體，�
   assert.equal(off.doc.querySelectorAll('.amz-tw-note').length, 0);
   off.close();
 });
+
+test('簡轉繁：「账」一律轉成台灣用的「帳」；發卡公司、所有商品不轉錯', async () => {
+  const p = await load({ host: JP, lang: 'zh-cn', body: '<span id="a">安全结账 结账时可用 转账 账单 账号 入账 蚊帐</span><span id="b">提供给发卡公司 理发卡</span><span id="c">选择所有项目</span>' });
+  assert.equal(text(p, '#a'), '安全結帳 結帳時可用 轉帳 帳單 帳號 入帳 蚊帳');
+  assert.match(text(p, '#b'), /^提供給發卡公司 /);
+  assert.equal(text(p, '#c'), '選擇所有商品');
+  p.close();
+});

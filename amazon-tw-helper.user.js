@@ -5,7 +5,7 @@
 // @supportURL   https://github.com/kulaLin/amazon-tw-helper/issues
 // @license      MIT
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABYElEQVRo3u2a3Q2CMBDH/5OoG7CCA+gCJiZ+LOKDL+7BAk7gGzM4hhucRb14KRRKLMKRu+SCD5b+f70PCC0QMDogoyPO7lo4fzinP/vjNfdbQ4ZYcwPmbkA+gOA2z2mDeZv49UCrHR+VPVZN4kmF+xC0xWzkK1+NhEynkeZ8a018u40+8ewZPm1KJ4DTjk+f1xqBAsqKt1LMUCz+5QZgAAZgAAZgAOMUd1kSXU9E99v7WnoUAP+5vMEQwsu5Q1ajqT4CbAHq3gF4AWUUAnoQDB8bh3CIFOLfnQF8CB78D5ByXhbMEGydi9iHkDApa8RPFbnaXBPRRdy1sGSXaILinJZipWB5P3mfllpE5+Lq03yhnE7JnwMpQX5sEkjS8upSIUZ0gjpCL12E89zv6T08HO1dyAAMwAAMwADUf9xV/nl9AhscureY1G/yid15XdusOyyms9E9iaMGkzjsofG4zRPLk2p5OhYwSgAAAABJRU5ErkJggg==
-// @version      1.7.10
+// @version      1.7.11
 // @description  給台灣使用者的 Amazon 輔助（日本、美國、英國與歐元區各站）：價格旁顯示約等於台幣多少（即時匯率，含購物車與結帳明細）；商品標題下方顯示原文名稱；Amazon JP 選簡體中文時自動轉成繁體中文（台灣用語）。
 // @match        https://www.amazon.co.jp/*
 // @match        https://www.amazon.com/*
@@ -285,6 +285,7 @@
 
   // OpenCC 沒涵蓋的購物常見詞（簡體詞 → 台灣說法），要補詞加在這裡
   const TW_TERMS = [
+    ['所有项目', '所有商品'], ['发卡公司', '發卡公司'], ['发卡行', '發卡銀行'], ['发卡银行', '發卡銀行'],
     ['添加到购物车', '加入購物車'], ['加入购物车', '加入購物車'], ['心愿单', '願望清單'],
     ['包邮', '免運費'], ['发货', '出貨'], ['保修', '保固'], ['当前', '目前'],
     ['账号', '帳號'], ['账户', '帳戶'], ['账单', '帳單'], ['邮箱', '信箱'], ['邮编', '郵遞區號'],
@@ -303,7 +304,7 @@
   ];
   // OpenCC 轉完之後再修的字：台灣日常寫「台」不寫「臺」
   //   「查看」在 OpenCC 會變成電腦用語「檢視」，購物網站用「查看」比較自然
-  const TW_FIXUPS = [['臺', '台'], ['檢視', '查看']];
+  const TW_FIXUPS = [['臺', '台'], ['檢視', '查看'], ['賬', '帳']];
   // 「质量」一詞多義：後面接數字／單位（质量：500g）是指重量，保留為「質量」；其餘當作「品質」
   const QUALITY_RE = /质量(?!\s*[:：]?\s*(?:大?约)?\s*[0-9０-９])/g;
   const QUALITY_LABEL = '质量'; // 整格只有這兩個字＝規格表欄名，也保留
